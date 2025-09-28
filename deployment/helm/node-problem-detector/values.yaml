@@ -1,0 +1,260 @@
+# Default values for node-problem-detector.
+# This is a YAML-formatted file.
+# Declare variables to be substituted into your templates.
+
+# Image configuration
+image:
+  repository: registry.k8s.io/node-problem-detector/node-problem-detector
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: ""
+
+# Image pull secrets
+imagePullSecrets: []
+
+# Name overrides
+nameOverride: ""
+fullnameOverride: ""
+
+# Service account configuration
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to use for the service account
+  annotations: {}
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+
+# Pod annotations
+podAnnotations: {}
+
+# Pod security context
+podSecurityContext: {}
+
+# Container security context
+securityContext:
+  privileged: true
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 10m
+    memory: 80Mi
+  requests:
+    cpu: 10m
+    memory: 80Mi
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations:
+  - effect: NoSchedule
+    operator: Exists
+  - effect: NoExecute
+    operator: Exists
+
+# Affinity
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/os
+              operator: In
+              values:
+                - linux
+
+# Environment variables
+env: []
+
+# Extra command line arguments
+extraArgs: []
+
+# Monitor configurations
+monitors:
+  # System log monitor configuration
+  systemLogMonitor:
+    enabled: true
+    configs:
+      - kernel-monitor.json
+      - readonly-monitor.json
+      - docker-monitor.json
+  
+  # Custom plugin monitor configuration
+  customPluginMonitor:
+    enabled: false
+    configs: []
+  
+  # System stats monitor configuration
+  systemStatsMonitor:
+    enabled: false
+    configs: []
+
+# Configuration file contents
+config:
+  # Kernel monitor configuration
+  kernelMonitor: |
+    {
+        "plugin": "kmsg",
+        "logPath": "/dev/kmsg",
+        "lookback": "5m",
+        "bufferSize": 10,
+        "source": "kernel-monitor",
+        "conditions": [
+            {
+                "type": "KernelDeadlock",
+                "reason": "KernelHasNoDeadlock",
+                "message": "kernel has no deadlock"
+            },
+            {
+                "type": "ReadonlyFilesystem",
+                "reason": "FilesystemIsNotReadOnly",
+                "message": "Filesystem is not read-only"
+            }
+        ],
+        "rules": [
+            {
+                "type": "temporary",
+                "reason": "OOMKilling",
+                "pattern": "Kill process \\d+ (.+) score \\d+ or sacrifice child\\nKilled process \\d+ (.+) total-vm:\\d+kB, anon-rss:\\d+kB, file-rss:\\d+kB.*"
+            },
+            {
+                "type": "temporary",
+                "reason": "TaskHung",
+                "pattern": "task \\S+:\\w+ blocked for more than \\w+ seconds\\."
+            },
+            {
+                "type": "temporary",
+                "reason": "UnregisterNetDevice",
+                "pattern": "unregister_netdevice: waiting for \\w+ to become free. Usage count = \\d+"
+            },
+            {
+                "type": "temporary",
+                "reason": "KernelOops",
+                "pattern": "BUG: unable to handle kernel NULL pointer dereference at .*"
+            },
+            {
+                "type": "temporary",
+                "reason": "KernelOops",
+                "pattern": "divide error: 0000 \\[#\\d+\\] SMP"
+            },
+            {
+                "type": "temporary",
+                "reason": "MemoryReadError",
+                "pattern": "CE memory read error .*"
+            },
+            {
+                "type": "permanent",
+                "condition": "KernelDeadlock",
+                "reason": "DockerHung",
+                "pattern": "task docker:\\w+ blocked for more than \\w+ seconds\\."
+            },
+            {
+                "type": "permanent",
+                "condition": "ReadonlyFilesystem",
+                "reason": "FilesystemIsReadOnly",
+                "pattern": "Remounting filesystem read-only"
+            }
+        ]
+    }
+
+  # Readonly filesystem monitor configuration
+  readonlyMonitor: |
+    {
+        "plugin": "kmsg",
+        "logPath": "/dev/kmsg",
+        "lookback": "5m",
+        "bufferSize": 10,
+        "source": "readonly-monitor",
+        "metricsReporting": true,
+        "conditions": [
+            {
+                "type": "ReadonlyFilesystem",
+                "reason": "FilesystemIsNotReadOnly",
+                "message": "Filesystem is not read-only"
+            }
+        ],
+        "rules": [
+            {
+                "type": "permanent",
+                "condition": "ReadonlyFilesystem",
+                "reason": "FilesystemIsReadOnly",
+                "pattern": "Remounting filesystem read-only"
+            }
+        ]
+    }
+
+  # Docker monitor configuration
+  dockerMonitor: |
+    {
+        "plugin": "journald",
+        "pluginConfig": {
+            "source": "dockerd"
+        },
+        "logPath": "/var/log/journal",
+        "lookback": "5m",
+        "bufferSize": 10,
+        "source": "docker-monitor",
+        "conditions": [],
+        "rules": [
+            {
+                "type": "temporary",
+                "reason": "CorruptDockerImage",
+                "pattern": "Error trying v2 registry: failed to register layer: rename /var/lib/docker/image/(.+) /var/lib/docker/image/(.+): directory not empty.*"
+            }
+        ]
+    }
+
+# Volume mount configuration
+volumes:
+  # Log directory
+  log:
+    hostPath: /var/log/
+  # Kernel messages
+  kmsg:
+    hostPath: /dev/kmsg
+  # Local time
+  localtime:
+    hostPath: /etc/localtime
+
+# Health checker specific configuration
+healthChecker:
+  enabled: false
+  # Extra volumes (for health checker)
+  extraVolumes:
+    - name: machine-id
+      hostPath:
+        path: /etc/machine-id
+        type: File
+    - name: systemd
+      hostPath:
+        path: /run/systemd/system/
+        type: ""
+    - name: dbus
+      hostPath:
+        path: /var/run/dbus/
+        type: ""
+  extraVolumeMounts:
+    - mountPath: /etc/machine-id
+      name: machine-id
+      readOnly: true
+    - mountPath: /run/systemd/system
+      name: systemd
+    - mountPath: /var/run/dbus/
+      name: dbus
+      mountPropagation: Bidirectional
+
+# RBAC configuration
+rbac:
+  create: true
+
+# Deployment namespace
+namespace: kube-system
+
+# Update strategy
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1

@@ -1,0 +1,23 @@
+apiVersion: v2
+name: node-problem-detector
+description: A Helm chart for deploying Kubernetes Node Problem Detector - a daemon that runs on each node to detect node problems and report them to the API server
+type: application
+version: 0.1.0
+appVersion: "v0.8.19"
+keywords:
+  - kubernetes
+  - monitoring
+  - node
+  - problem-detector
+  - daemonset
+  - health-check
+  - system-monitoring
+home: https://github.com/kubernetes/node-problem-detector
+sources:
+  - https://github.com/kubernetes/node-problem-detector
+maintainers:
+  - name: Kubernetes SIG Node
+    url: https://github.com/kubernetes/node-problem-detector
+annotations:
+  category: Monitoring
+  licenses: Apache-2.0

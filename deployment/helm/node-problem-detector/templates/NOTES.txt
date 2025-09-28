@@ -1,0 +1,39 @@
+1. Node Problem Detector has been successfully deployed as a DaemonSet.
+
+2. Check deployment status:
+   kubectl get daemonset -n {{ .Values.namespace }} {{ include "node-problem-detector.fullname" . }}
+
+3. View Pod status:
+   kubectl get pods -n {{ .Values.namespace }} -l app.kubernetes.io/name={{ include "node-problem-detector.name" . }}
+
+4. View logs:
+   kubectl logs -n {{ .Values.namespace }} -l app.kubernetes.io/name={{ include "node-problem-detector.name" . }}
+
+5. Check node conditions:
+   kubectl describe nodes | grep -A5 "Conditions:"
+
+6. View events:
+   kubectl get events --field-selector involvedObject.kind=Node
+
+{{- if .Values.monitors.systemLogMonitor.enabled }}
+System Log Monitor is enabled with configurations:
+{{- range .Values.monitors.systemLogMonitor.configs }}
+  - {{ . }}
+{{- end }}
+{{- end }}
+
+{{- if .Values.monitors.customPluginMonitor.enabled }}
+Custom Plugin Monitor is enabled with configurations:
+{{- range .Values.monitors.customPluginMonitor.configs }}
+  - {{ . }}
+{{- end }}
+{{- end }}
+
+{{- if .Values.monitors.systemStatsMonitor.enabled }}
+System Stats Monitor is enabled with configurations:
+{{- range .Values.monitors.systemStatsMonitor.configs }}
+  - {{ . }}
+{{- end }}
+{{- end }}
+
+For more information, visit: https://github.com/kubernetes/node-problem-detector

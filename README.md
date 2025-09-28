@@ -30,6 +30,22 @@ collect node problems from various daemons and make them visible to the upstream
 layers. Once upstream layers have visibility to those problems, we can discuss the
 [remedy system](#remedy-systems).
 
+# Quick Start
+
+To quickly deploy node-problem-detector in your Kubernetes cluster:
+
+```bash
+# Using the included Helm chart (recommended)
+./deployment/helm/deploy.sh install
+
+# Or using kubectl with manual YAML files
+kubectl create -f deployment/rbac.yaml
+kubectl create -f deployment/node-problem-detector-config.yaml
+kubectl create -f deployment/node-problem-detector.yaml
+```
+
+For detailed installation options, see the [Installation](#installation) section.
+
 # Problem API
 
 node-problem-detector uses `Event` and `NodeCondition` to report problems to
@@ -171,14 +187,45 @@ to another registry.
 
 ## Installation
 
-The easiest way to install node-problem-detector into your cluster is to use the [Helm](https://helm.sh/) [chart](https://github.com/deliveryhero/helm-charts/tree/master/stable/node-problem-detector):
+### Using Helm (Recommended)
 
+The easiest way to install node-problem-detector into your cluster is to use the included Helm chart:
+
+```bash
+# Basic installation
+./deployment/helm/deploy.sh install
+
+# Or using Helm directly
+helm install node-problem-detector ./deployment/helm/node-problem-detector
 ```
+
+For more advanced configurations:
+
+```bash
+# Enable health checker
+./deployment/helm/deploy.sh install npd \
+  -f ./deployment/helm/node-problem-detector/examples/values-with-healthchecker.yaml
+
+# Custom resource limits
+./deployment/helm/deploy.sh install npd \
+  --set resources.limits.cpu=20m \
+  --set resources.limits.memory=100Mi
+```
+
+See the [Helm deployment documentation](deployment/helm/README.md) for detailed configuration options.
+
+### Alternative: Third-party Helm Chart
+
+You can also use the community-maintained [chart](https://github.com/deliveryhero/helm-charts/tree/master/stable/node-problem-detector):
+
+```bash
 helm repo add deliveryhero https://charts.deliveryhero.io/
 helm install --generate-name deliveryhero/node-problem-detector
 ```
 
-Alternatively, to install node-problem-detector manually:
+### Manual Installation
+
+To install node-problem-detector manually:
 
 1. Edit [node-problem-detector.yaml](deployment/node-problem-detector.yaml) to fit your environment. Set `log` volume to your system log directory (used by SystemLogMonitor). You can use a ConfigMap to overwrite the `config` directory inside the pod.
 

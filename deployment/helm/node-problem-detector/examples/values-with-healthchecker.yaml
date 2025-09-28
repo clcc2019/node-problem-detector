@@ -1,0 +1,59 @@
+# Example configuration with health checker enabled
+# Usage: helm install node-problem-detector ./deployment/helm/node-problem-detector -f examples/values-with-healthchecker.yaml
+
+# Enable health checker
+healthChecker:
+  enabled: true
+
+# Enable custom plugin monitor to support health checker
+monitors:
+  systemLogMonitor:
+    enabled: true
+    configs:
+      - kernel-monitor.json
+      - readonly-monitor.json
+      - docker-monitor.json
+  
+  customPluginMonitor:
+    enabled: true
+    configs:
+      - health-checker-kubelet.json
+
+# Health checker configuration
+config:
+  # Add kubelet health checker configuration
+  healthCheckerKubelet: |
+    {
+        "plugin": "custom",
+        "pluginConfig": {
+            "invoke_interval": "30s",
+            "timeout": "5s",
+            "max_output_length": 80,
+            "concurrency": 3
+        },
+        "source": "health-checker",
+        "conditions": [
+            {
+                "type": "KubeletUnhealthy",
+                "reason": "KubeletIsHealthy",
+                "message": "kubelet is healthy"
+            }
+        ],
+        "rules": [
+            {
+                "type": "permanent",
+                "condition": "KubeletUnhealthy",
+                "reason": "KubeletUnhealthy",
+                "path": "/config/plugin/check_kubelet.sh"
+            }
+        ]
+    }
+
+# Increase resource limits to support health checker
+resources:
+  limits:
+    cpu: 20m
+    memory: 100Mi
+  requests:
+    cpu: 15m
+    memory: 90Mi

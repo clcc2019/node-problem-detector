@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "node-problem-detector.fullname" . }}-config
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "node-problem-detector.labels" . | nindent 4 }}
+data:
+  {{- if has "kernel-monitor.json" .Values.monitors.systemLogMonitor.configs }}
+  kernel-monitor.json: {{ .Values.config.kernelMonitor | quote }}
+  {{- end }}
+  {{- if has "readonly-monitor.json" .Values.monitors.systemLogMonitor.configs }}
+  readonly-monitor.json: {{ .Values.config.readonlyMonitor | quote }}
+  {{- end }}
+  {{- if has "docker-monitor.json" .Values.monitors.systemLogMonitor.configs }}
+  docker-monitor.json: {{ .Values.config.dockerMonitor | quote }}
+  {{- end }}
